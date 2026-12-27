@@ -1,0 +1,353 @@
+models:
+  - name: fct_offers
+    description: >
+      One row per offer, whatever the number of emails and job boards it came
+      through. The sources are silent on many points: a null means unknown,
+      never no.
+    semantic_model:
+      enabled: true
+    agg_time_dimension: first_listed_on
+    derived_semantics:
+      dimensions:
+        - name: is_on_france_travail
+          type: categorical
+          expr: list_contains(job_boards, 'france_travail')
+          description: >
+            True when France Travail publishes the offer, whether or not an
+            alert email shows it too.
+        - name: is_in_alert_emails
+          type: categorical
+          expr: job_boards != ['france_travail']
+          description: >
+            True when an email of LinkedIn, Indeed or Hellowork shows the offer,
+            whether or not France Travail publishes it too.
+    columns:
+      - name: offer_id
+        entity:
+          type: primary
+          name: offer
+        description: Same company, title and city, once cleaned. See int_listings_keyed.
+        data_tests:
+          - unique
+          - not_null
+      - name: company_key
+        entity:
+          type: foreign
+          name: company
+        description: Key toward dim_companies. Null when the offer does not name the employer.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_companies')
+                field: company_key
+      - name: location_key
+        entity:
+          type: foreign
+          name: location
+        description: >
+          Key toward dim_locations. Null for a place abroad or unknown.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_locations')
+                field: location_key
+      - name: job_title
+        description: Wording of the latest listing. So are the company and the location.
+      - name: company_name
+        description: Null for part of the France Travail offers, which are then never merged.
+      - name: contract_type
+        dimension:
+          type: categorical
+        description: >
+          CDI, CDD, Intérim or Freelance. Always given by France Travail, by
+          Hellowork among the emails.
+      - name: experience_years
+        description: >
+          Minimum experience asked, in full years. Known for part of the France
+          Travail offers only.
+      - name: salary_text
+        description: As written, yearly, monthly or hourly. Never given by LinkedIn.
+      - name: offer_url
+        description: Null when the offer only came through sponsored Indeed links.
+      - name: job_boards
+        description: Where the offer was found, in alphabetical order. france_travail is one of them.
+      - name: first_listed_on
+        granularity: day
+        dimension:
+          type: time
+        description: >
+          Earliest of the publication date on France Travail and the date of the
+          first email that showed the offer.
+      - name: last_listed_on
+        description: >
+          Latest of the same dates. It says nothing on whether the offer is still
+          open.
+      - name: has_full_text
+        description: >
+          True for the France Travail offers. When false, bridge_offer_tools only
+          read the title, or a sentence: a missing tool means unknown.
+      - name: is_data_job
+        dimension:
+          type: categorical
+        description: Read in the title alone, with the rule of France Data Market.
+      - name: is_senior_role
+        description: >
+          True when the title says so (senior, confirmé, lead, expert...) or when
+          the offer asks for 5 years or more. False means no sign of it, not that
+          the role is open to juniors.
+
+    metrics:
+      - name: radar_data_offers
+        label: Data offers in job_radar
+        description: >
+          Offers whose title names a data role, each counted once however many
+          emails and job boards show it. Two cities are two offers. Always read
+          it by source, with is_on_france_travail and is_in_alert_emails: the
+          emails follow the searches of one person, so the total does not
+          measure the job market. By date it shows no trend either: France
+          Travail only gives the offers still online, so the past looks emptier
+          than it was. Not the data offers of France Data Market, which cover
+          France Travail alone.
+        type: simple
+        agg: count
+        expr: offer_id
+        filter: "{{ Dimension('offer__is_data_job') }}"
+      - name: hiring_companies
+        label: Employers with a data offer
+        description: >
+          Distinct employers named in the data offers. Some are intermediaries,
+          such as a freelance platform or a job fair, not the company that
+          hires. Offers without an employer are left out: see
+          unnamed_employer_share. Over several sources, places or contracts,
+          never add the figures up: an employer can count in each.
+        type: simple
+        agg: count_distinct
+        expr: company_key
+        filter: "{{ Dimension('offer__is_data_job') }}"
+      - name: companies_in_both_sources
+        label: Employers seen in both sources
+        description: >
+          Employers with a data offer on France Travail and a data offer in the
+          alert emails, not always the same one. A minimum: many France Travail
+          offers hide their employer. Never filter it by source, nor add it up
+          over places.
+        type: derived
+        expr: on_france_travail + in_alert_emails - in_either
+        input_metrics:
+          - name: hiring_companies
+            alias: on_france_travail
+            filter: "{{ Dimension('offer__is_on_france_travail') }}"
+          - name: hiring_companies
+            alias: in_alert_emails
+            filter: "{{ Dimension('offer__is_in_alert_emails') }}"
+          - name: hiring_companies
+            alias: in_either
+      - name: unnamed_employer_share
+        label: Data offers without an employer
+        description: >
+          Share of the data offers that do not name the employer. All of them
+          come from France Travail, so read it on is_on_france_travail.
+        type: ratio
+        numerator:
+          name: radar_data_offers
+          filter: "{{ Entity('company') }} is null"
+          alias: unnamed_data_offers
+        denominator: radar_data_offers
+
+  - name: dim_day
+    description: >
+      One row per day, from the first offer listed to the last. Time spine of
+      the semantic layer, which needs a calendar without gaps.
+    time_spine:
+      standard_granularity_column: day
+    columns:
+      - name: day
+        granularity: day
+        description: Calendar day.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: bridge_offer_tools
+    description: >
+      One row per tool found in an offer, read in its title and text with the
+      patterns of the tools seed. An offer without any tool has no row.
+    columns:
+      - name: offer_tool_id
+        description: Offer and tool.
+        data_tests:
+          - unique
+          - not_null
+      - name: offer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_offers')
+                field: offer_id
+      - name: tool
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('tools')
+                field: tool
+
+  - name: dim_companies
+    description: >
+      One row per employer named in at least one offer. Startup Atlas and SIRENE
+      are matched on the cleaned name alone, so two companies with the same name
+      can be taken for one.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: company_key
+        entity:
+          type: primary
+          name: company
+        description: Company name without accents, case or punctuation.
+        data_tests:
+          - unique
+          - not_null
+      - name: company_name
+        dimension:
+          type: categorical
+        description: Wording of the latest listing.
+      - name: company_category
+        dimension:
+          type: categorical
+        description: >
+          PME, ETI or GE, for the whole group the company belongs to. Null when
+          no SIRENE company could be chosen without doubt.
+      - name: founded_year
+        description: >
+          From Startup Atlas, or else the year the company was registered in
+          SIRENE, which can be long after the business started.
+      - name: last_funded_on
+        description: >
+          From Startup Atlas, date of the latest known funding round. Null means
+          none was found, never that the company raised nothing.
+  - name: dim_locations
+    description: >
+      One row per place named in the offers: a commune, or else a department or a
+      region when the offers say no more.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: location_key
+        entity:
+          type: primary
+          name: location
+        description: See int_locations_matched.
+        data_tests:
+          - unique
+          - not_null
+      - name: city_name
+        dimension:
+          type: categorical
+        description: Null when only the department or the region is known.
+      - name: department_code
+        description: Null when only the region is known.
+      - name: region_name
+        dimension:
+          type: categorical
+        description: Null for the few overseas territories that have none.
+
+unit_tests:
+  - name: test_offer_found_in_both_sources
+    description: >
+      The offer keeps the contract and salary that only France Travail gave, and
+      its first and last dates. job_boards is left out: dbt 2 cannot compare lists
+      in a unit test.
+    model: fct_offers
+    given:
+      - input: ref('int_listings_keyed')
+        rows:
+          - {offer_id: x, listing_id: a, listed_on: "2026-12-01", job_board: france_travail, job_title: "Data Analyst H/F", company_name: Alpha, location: "75 - Paris", contract_type: CDI, salary_text: "Annuel de 45000.0 Euros", offer_url: "https://f/1"}
+          - {offer_id: x, listing_id: b, listed_on: "2026-12-03", job_board: linkedin, job_title: "Data Analyst", company_name: Alpha, location: Paris, contract_type: null, salary_text: null, offer_url: null}
+          - {offer_id: x, listing_id: c, listed_on: "2026-12-05", job_board: linkedin, job_title: "Data Analyst", company_name: Alpha, location: Paris, contract_type: null, salary_text: null, offer_url: "https://l/1"}
+          - {offer_id: y, listing_id: d, listed_on: "2026-12-05", job_board: france_travail, job_title: "Data Center Technician", company_name: null, location: "69 - Lyon", contract_type: CDD, salary_text: null, offer_url: "https://f/2"}
+          - {offer_id: z, listing_id: e, listed_on: "2026-12-05", job_board: hellowork, job_title: "Data Engineer", company_name: Beta, location: Lyon, contract_type: CDI, salary_text: null, offer_url: "https://h/1"}
+      - input: ref('int_locations_matched')
+        rows:
+          - {location: "75 - Paris", location_key: "75056", city_name: Paris, department_code: "75"}
+          - {location: Paris, location_key: "75056", city_name: Paris, department_code: "75"}
+          - {location: "69 - Lyon", location_key: "69123", city_name: Lyon, department_code: "69"}
+    expect:
+      rows:
+        - {offer_id: x, job_title: "Data Analyst", location: Paris, contract_type: CDI, salary_text: "Annuel de 45000.0 Euros", offer_url: "https://l/1", first_listed_on: "2026-12-01", last_listed_on: "2026-12-05", is_data_job: true}
+        - {offer_id: y, job_title: "Data Center Technician", location: "69 - Lyon", contract_type: CDD, salary_text: null, offer_url: "https://f/2", first_listed_on: "2026-12-05", last_listed_on: "2026-12-05", is_data_job: false}
+        - {offer_id: z, job_title: "Data Engineer", location: Lyon, contract_type: CDI, salary_text: null, offer_url: "https://h/1", first_listed_on: "2026-12-05", last_listed_on: "2026-12-05", is_data_job: true}
+
+  - name: test_senior_roles
+    description: >
+      A word of the title or 5 years are enough. A data manager is not senior by
+      its title, and "leader" is not "lead".
+    model: fct_offers
+    given:
+      - input: ref('int_listings_keyed')
+        rows:
+          - {offer_id: a, listing_id: a, listed_on: "2026-12-01", job_title: "Data Analyst Sénior H/F", experience_years: null}
+          - {offer_id: b, listing_id: b, listed_on: "2026-12-01", job_title: "Ingénieure data confirmée", experience_years: 2}
+          - {offer_id: c, listing_id: c, listed_on: "2026-12-01", job_title: "Data Engineer", experience_years: 5}
+          - {offer_id: d, listing_id: d, listed_on: "2026-12-01", job_title: "Data Engineer", experience_years: 4}
+          - {offer_id: e, listing_id: e, listed_on: "2026-12-01", job_title: "Data manager (H/F)", experience_years: null}
+          - {offer_id: f, listing_id: f, listed_on: "2026-12-01", job_title: "Data Analyst chez un leader du voyage", experience_years: null}
+      - input: ref('int_locations_matched')
+        rows: []
+    expect:
+      rows:
+        - {offer_id: a, is_senior_role: true}
+        - {offer_id: b, is_senior_role: true}
+        - {offer_id: c, is_senior_role: true}
+        - {offer_id: d, is_senior_role: false}
+        - {offer_id: e, is_senior_role: false}
+        - {offer_id: f, is_senior_role: false}
+
+  - name: test_employers_matched_with_both_registers
+    description: >
+      One row per employer however its name is written, none for a listing without
+      a company. An employer found nowhere stays, with nulls. The year of Startup
+      Atlas wins over the one of SIRENE.
+    model: dim_companies
+    given:
+      - input: ref('int_listings_keyed')
+        rows:
+          - {listing_id: a, listed_on: "2026-12-01", company_key: "nuage pastel", company_name: "NUAGE PASTEL"}
+          - {listing_id: b, listed_on: "2026-12-05", company_key: "nuage pastel", company_name: "Nuage Pastel"}
+          - {listing_id: c, listed_on: "2026-12-05", company_key: "tuiles", company_name: "Tuiles"}
+          - {listing_id: d, listed_on: "2026-12-05", company_key: "moulin", company_name: "Moulin"}
+          - {listing_id: e, listed_on: "2026-12-05", company_key: null, company_name: null}
+      - input: ref('stg_startup_atlas__companies')
+        rows:
+          - {company_id: "1", company_name: "Nuage-Pastel", founded_year: 2019, last_funded_on: "2025-03-01"}
+          - {company_id: "2", company_name: "Phare Cubique", founded_year: 2012, last_funded_on: null}
+      - input: ref('int_employers_sirene_matched')
+        rows:
+          - {company_key: "nuage pastel", company_category: PME, registered_on: "2020-01-15"}
+          - {company_key: "moulin", company_category: GE, registered_on: "1987-06-01"}
+    expect:
+      rows:
+        - {company_key: "nuage pastel", company_name: "Nuage Pastel", company_category: PME, founded_year: 2019, last_funded_on: "2025-03-01"}
+        - {company_key: "tuiles", company_name: "Tuiles", company_category: null, founded_year: null, last_funded_on: null}
+        - {company_key: "moulin", company_name: "Moulin", company_category: GE, founded_year: 1987, last_funded_on: null}
+
+  - name: test_tools_found_in_title_and_text
+    description: >
+      A tool counts once per offer, whether the title or the text names it. A
+      "tableau de bord" is not Tableau, and "mysql" is not SQL.
+    model: bridge_offer_tools
+    given:
+      - input: ref('int_listings_keyed')
+        rows:
+          - {offer_id: x, listing_id: a, job_title: "Analytics Engineer dbt", listing_text: "Vous utilisez DBT et créez un tableau de bord."}
+          - {offer_id: x, listing_id: b, job_title: "Analytics Engineer", listing_text: null}
+          - {offer_id: y, listing_id: c, job_title: "Data Analyst", listing_text: "Un tableau de bord sous Tableau, avec MySQL."}
+          - {offer_id: z, listing_id: d, job_title: "Data Analyst", listing_text: null}
+      - input: ref('tools')
+        rows:
+          - {tool: dbt, pattern: '\bdbt\b', false_friend: null}
+          - {tool: SQL, pattern: '\bsql\b', false_friend: null}
+          - {tool: Tableau, pattern: '\btableau\b', false_friend: "tableau de"}
+    expect:
+      rows:
+        - {offer_id: x, tool: dbt}
+        - {offer_id: y, tool: Tableau}

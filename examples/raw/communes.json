@@ -1,0 +1,7 @@
+[
+  {"code": "35238", "nom": "Rennes", "population": 230890, "departement": {"code": "35", "nom": "Ille-et-Vilaine"}, "region": {"code": "53", "nom": "Bretagne"}},
+  {"code": "69123", "nom": "Lyon", "population": 519127, "departement": {"code": "69", "nom": "Rhône"}, "region": {"code": "84", "nom": "Auvergne-Rhône-Alpes"}},
+  {"code": "29232", "nom": "Quimper", "population": 64385, "departement": {"code": "29", "nom": "Finistère"}, "region": {"code": "53", "nom": "Bretagne"}},
+  {"code": "56260", "nom": "Vannes", "population": 55790, "departement": {"code": "56", "nom": "Morbihan"}, "region": {"code": "53", "nom": "Bretagne"}},
+  {"code": "44109", "nom": "Nantes", "population": 327734, "departement": {"code": "44", "nom": "Loire-Atlantique"}, "region": {"code": "52", "nom": "Pays de la Loire"}}
+]

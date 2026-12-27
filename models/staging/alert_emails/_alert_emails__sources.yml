@@ -1,0 +1,12 @@
+sources:
+  - name: alert_emails
+    description: >
+      Offers read in job alert emails by extract/parse_emails.py, as written by
+      each job board. The emails follow the searches they were set up with, so
+      counts describe those searches, not the job market.
+    config:
+      meta:
+        external_location: "read_json_auto('{{ var(\"data_folder\") }}/parsed/{name}.jsonl')"
+    tables:
+      - name: email_offers
+        description: One line per offer shown in one email. The same offer comes back in several emails.

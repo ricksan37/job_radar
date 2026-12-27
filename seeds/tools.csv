@@ -1,0 +1,17 @@
+tool,pattern,false_friend
+SQL,\bsql\b,
+Python,\bpython\b,
+dbt,\bdbt\b,
+Power BI,\bpower ?bi\b,
+Tableau,\btableau\b,tableau de
+Looker,\blooker\b,
+Qlik,\bqlik,
+Excel,\bexcel\b,
+Snowflake,\bsnowflake\b,
+BigQuery,\bbig ?query\b,
+Databricks,\bdatabricks\b,
+Fabric,\bfabric\b,data fabric
+AWS,\baws\b|amazon web services,
+Azure,\bazure\b,
+GCP,\bgcp\b|google cloud,
+Airflow,\bairflow\b,

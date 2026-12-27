@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>job_radar</title>
+<script>
+// Applied before the first paint, so a saved dark theme never flashes white.
+try { if (localStorage.getItem("job_radar theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
+</script>
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url(data:font/woff2;base64,__FONT_400__) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 600; src: url(data:font/woff2;base64,__FONT_600__) format("woff2"); }
+
+/* Neutrals of the portfolio, plum for this project. --dot fills, --link is for text. */
+:root { color-scheme: light; --ground: #FDFDFE; --line: #DDE1E8; --field: #838B9A; --ink: #0B0C0F; --muted: #555C69; --hover: #F0F2F5; --dot: #7F4B8F; --on-dot: #FDFDFE; --link: #6E3C80; }
+:root[data-theme=dark] { color-scheme: dark; --ground: #0B0C0F; --line: #2A2E37; --field: #6C7484; --ink: #F2F3F5; --muted: #9BA1AC; --hover: #1A1D23; --link: #C79BD6; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 3px; }
+h1, h2, legend, th { font-weight: 600; }
+p { margin: 0; }
+
+nav, main { max-width: 1360px; margin: 0 auto; padding: 20px 40px; }
+nav { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+h1 { margin: 0 0 16px; font-size: 2.6rem; line-height: 1.05; letter-spacing: -.045em; text-wrap: balance; }
+.intro { max-width: 62ch; color: var(--muted); }
+.notice { margin-top: 12px; font-weight: 600; }
+.notice:empty { display: none; }
+.columns { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 56px; align-items: start; margin-top: 12px; }
+
+#theme, [type=reset] { padding: 8px 16px; background: none; border: 1px solid var(--field); border-radius: 99px; font-size: 15px; font-weight: 400; cursor: pointer; }
+#theme:hover, [type=reset]:hover { border-color: var(--ink); }
+
+/* The negative margins leave room for the focus rings, which a scrolling box cuts. */
+.side { position: sticky; top: 0; max-height: 100vh; margin: -8px; padding: 8px 8px 28px; overflow: auto; }
+
+/* Filters */
+#panel { margin-top: 28px; }
+#panel > summary { display: none; }
+fieldset { min-width: 0; margin: 0; padding: 0 0 20px; border: 0; }
+legend { width: 100%; margin-bottom: 8px; padding: 8px 0 0; border-top: 1px solid var(--line); font-size: 17px; }
+fieldset:first-of-type legend { border-top: 2px solid var(--ink); }
+fieldset p { margin-bottom: 8px; }
+.help, .box { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.box { display: flex; gap: 8px; margin-top: 8px; padding: 2px 0; cursor: pointer; }
+.box input { flex: none; margin-top: 3px; }
+input[type=checkbox], input[type=radio] { width: 16px; height: 16px; accent-color: var(--dot); }
+input[type=text] { display: block; width: 100%; margin-top: 4px; padding: 8px 16px; background: var(--ground); border: 1px solid var(--field); border-radius: 99px; }
+output { display: block; margin-top: 4px; color: var(--link); font-size: 14px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills label { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 12px; border: 1px solid var(--field); border-radius: 99px; font-size: 15px; cursor: pointer; }
+.pills label:hover { border-color: var(--ink); }
+/* The box stays visible: the color never tells alone that a choice is on. */
+.pills label:has(:checked) { background: var(--dot); border-color: var(--dot); color: var(--on-dot); }
+.pills :checked { accent-color: var(--on-dot); }
+fieldset details { border-bottom: 1px solid var(--line); }
+fieldset summary { padding: 6px 0; cursor: pointer; }
+.places { max-height: 240px; padding: 4px 0 12px 4px; overflow: auto; }
+.places label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 15px; cursor: pointer; }
+
+/* Offers */
+h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.14; letter-spacing: -.03em; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+th { padding: 8px 12px 8px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); font-size: 14px; text-align: left; }
+th:nth-child(2) { width: 168px; } th:nth-child(3) { width: 84px; } th:nth-child(4) { width: 80px; } th:nth-child(5) { width: 152px; } th:nth-child(6) { width: 104px; }
+td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+tbody tr:hover { background: var(--hover); }
+.title { font-size: 17px; font-weight: 600; line-height: 1.35; }
+a.title { color: var(--link); text-underline-offset: 4px; }
+.where, .facts, .unknown { color: var(--muted); }
+.facts { font-size: 14px; }
+/* A known salary under an unknown contract. */
+.unknown > :not(.unknown) { color: var(--ink); }
+.date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#empty { padding: 20px 0; color: var(--muted); }
+footer { max-width: 72ch; margin-top: 28px; color: var(--muted); font-size: 14px; }
+
+@media (max-width: 1100px) {
+  nav, main { padding-left: 20px; padding-right: 20px; }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
+  .side { position: static; max-height: none; margin: 0; padding: 0; overflow: visible; }
+  #panel { border-bottom: 1px solid var(--ink); }
+  #panel > summary { display: list-item; padding: 12px 0; border-top: 2px solid var(--ink); font-size: 17px; font-weight: 600; cursor: pointer; }
+  fieldset:first-of-type legend { border-top: 0; }
+  [type=reset] { margin-bottom: 20px; }
+}
+/* On a phone, each row of the table becomes a block that names its values. */
+@media (max-width: 720px) {
+  h1 { margin-top: 12px; }
+  thead { position: absolute; clip-path: inset(50%); }
+  table, tbody, tr, td { display: block; }
+  tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 0; border: 0; }
+  td:first-child { margin-bottom: 6px; }
+  td[data-label]::before { content: attr(data-label) " : "; color: var(--muted); }
+  .pills label, .places label, .box { min-height: 44px; align-items: center; }
+  .box input { margin-top: 0; }
+}
+@media (forced-colors: active) { .pills label:has(:checked) { outline: 2px solid Highlight; } }
+</style>
+</head>
+<body>
+<nav aria-label="Page"><span>job_radar</span><button id="theme" type="button"></button></nav>
+
+<main>
+<div class="columns">
+<div class="side">
+<h1>Les offres de quatre sites d’emploi réunies</h1>
+<p class="intro">France Travail, et les alertes mail de LinkedIn, Indeed et Hellowork, de la plus récente à la plus ancienne. Une offre n’apparaît qu’une fois quand l’entreprise, le titre et la ville sont les mêmes. Une information absente est écrite «&nbsp;inconnu&nbsp;».</p>
+<p class="notice">__NOTICE__</p>
+
+<details id="panel" open>
+<summary>Filtres</summary>
+<form id="filters">
+  <fieldset>
+    <legend>Titre</legend>
+    <p><label>Mots à inclure, au moins un <input type="text" name="included" autocomplete="off" aria-describedby="words-help"></label> <output id="included-read"></output></p>
+    <p><label>Mots à exclure <input type="text" name="excluded" autocomplete="off" aria-describedby="words-help"></label> <output id="excluded-read"></output></p>
+    <p id="words-help" class="help">Séparer les mots par une virgule. Un mot trouve tous ceux qui commencent pareil ; un espace à la fin demande le mot exact.</p>
+    <label class="box"><input type="checkbox" name="data_only" value="yes" checked> <span>Offres data seulement</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Lieu</legend>
+    <details><summary>Régions<span data-chosen="region"></span></summary><div class="places" data-choices="region"></div></details>
+    <details><summary>Départements<span data-chosen="department"></span></summary><div class="places" data-choices="department"></div></details>
+    <details><summary>Villes<span data-chosen="city"></span></summary><div class="places" data-choices="city"></div></details>
+    <label class="box"><input type="checkbox" name="keep_unknown" value="place" checked> <span>Garder les offres où le lieu est inconnu (<span data-unknown="place"></span>)</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Contrat</legend>
+    <div class="pills" data-choices="contract"></div>
+    <label class="box"><input type="checkbox" name="keep_unknown" value="contract" checked> <span>Garder les offres où le contrat est inconnu (<span data-unknown="contract"></span>)</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Postes senior</legend>
+    <div class="pills">
+      <label><input type="radio" name="senior" value="all" checked> Tous</label>
+      <label><input type="radio" name="senior" value="without"> Sans</label>
+      <label><input type="radio" name="senior" value="only"> Seulement</label>
+    </div>
+    <label class="box"><input type="checkbox" name="keep_unknown" value="senior" checked> <span>Garder les offres où le niveau est inconnu (<span data-unknown="senior"></span>)</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Taille de l’entreprise</legend>
+    <div class="pills" data-choices="size"></div>
+    <label class="box"><input type="checkbox" name="keep_unknown" value="size" checked> <span>Garder les offres où la taille est inconnue (<span data-unknown="size"></span>)</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Outils, au moins un</legend>
+    <div class="pills" data-choices="tool"></div>
+    <label class="box"><input type="checkbox" name="keep_unknown" value="tool" checked> <span>Garder les offres où les outils sont inconnus (<span data-unknown="tool"></span>)</span></label>
+  </fieldset>
+
+  <button type="reset">Effacer les filtres</button>
+</form>
+</details>
+</div>
+
+<section>
+<h2 id="count" aria-live="polite"></h2>
+<table aria-labelledby="count">
+  <thead><tr><th scope="col">Offre</th><th scope="col">Contrat, salaire</th><th scope="col">Taille</th><th scope="col">Senior</th><th scope="col">Outils cités</th><th scope="col">Date</th></tr></thead>
+  <tbody id="offers"></tbody>
+</table>
+<p id="empty" hidden>Aucune offre ne passe tous les filtres.</p>
+<footer>La date est la plus récente entre la publication sur France Travail et le dernier mail reçu : elle ne dit pas si l’offre est encore ouverte. Taille : PME, ETI (entreprise de taille intermédiaire) ou GE (grande entreprise), d’après l’Insee. L’année de création vient de Startup Atlas ou, à défaut, de la date d’inscription au registre SIRENE, parfois bien plus tardive. Elle n’apparaît que si elle est connue, comme la dernière levée de fonds.</footer>
+</section>
+</div>
+</main>
+
+<script>
+const OFFERS = __OFFERS__;
+// Pages opened from disk can share one storage: the path keeps them apart.
+const STORAGE_KEY = `job_radar ${location.pathname}`;
+const form = document.getElementById("filters");
+
+// Labels of the places: the code tells apart the cities that share a name.
+const departmentOf = (offer) => offer.department_code && `${offer.department_code} - ${offer.department_name}`;
+const cityOf = (offer) => offer.city_name && `${offer.city_name} (${offer.department_code})`;
+
+const CHOICES = {
+  region: (offer) => [offer.region_name],
+  department: (offer) => [departmentOf(offer)],
+  city: (offer) => [cityOf(offer)],
+  contract: (offer) => [offer.contract_type],
+  size: (offer) => [offer.company_category],
+  tool: (offer) => offer.tools,
+};
+
+// Region and department that hold each place.
+const REGION_OF = new Map();
+const DEPARTMENT_OF = new Map();
+for (const offer of OFFERS) {
+  REGION_OF.set(departmentOf(offer), offer.region_name).set(cityOf(offer), offer.region_name);
+  DEPARTMENT_OF.set(cityOf(offer), departmentOf(offer));
+}
+
+/* Words of the title */
+
+// Accents, case and punctuation do not count. The spaces on both sides let a
+// word be found at the start and at the end of the title.
+function plain(text) {
+  const letters = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return ` ${letters} `.replace(/[^\p{L}\p{N}]+/gu, " ");
+}
+
+// Reads "bi , analyst" as "bi" exactly, or anything that starts with "analyst".
+function readWords(text) {
+  return text.split(",").filter((word) => plain(word).trim()).map((word) => {
+    const isExact = /\s$/.test(word);
+    return { text: plain(word).trim(), isExact, pattern: isExact ? plain(word) : plain(word).trimEnd() };
+  });
+}
+
+function describeWords(words) {
+  return words.map((word) => word.isExact ? `${word.text} (mot exact)` : `${word.text}… (début de mot)`).join(", ");
+}
+
+/* Filters: each one answers true, false, or null when the offer does not say.
+   A filter without any choice still answers null, to count the unknown offers. */
+
+function placeAnswer(offer, { region, department, city }) {
+  if (!offer.region_name && !offer.department_code) return null;
+  if (!region.size && !department.size && !city.size) return true;
+  if (region.has(offer.region_name) || department.has(departmentOf(offer)) || city.has(cityOf(offer))) return true;
+  // An offer that only gives "Hauts-de-Seine" may be in Nanterre, never in Lyon.
+  if (!offer.department_code) {
+    return [...department, ...city].some((place) => REGION_OF.get(place) === offer.region_name) ? null : false;
+  }
+  if (!offer.city_name) {
+    return [...city].some((place) => DEPARTMENT_OF.get(place) === departmentOf(offer)) ? null : false;
+  }
+  return false;
+}
+
+function valueAnswer(value, chosen) {
+  if (!value) return null;
+  return !chosen.size || chosen.has(value);
+}
+
+function seniorAnswer(offer, choice) {
+  if (!offer.is_seniority_known) return null;
+  return choice === "all" || offer.is_senior_role === (choice === "only");
+}
+
+function toolAnswer(offer, chosen) {
+  if (offer.tools.some((tool) => !chosen.size || chosen.has(tool))) return true;
+  // Without the full text, a tool that is not named may still be asked for.
+  return offer.has_full_text ? !chosen.size : null;
+}
+
+const FILTERS = {
+  place: {
+    isActive: ({ region, department, city }) => region.size + department.size + city.size > 0,
+    answer: placeAnswer,
+  },
+  contract: {
+    isActive: ({ contract }) => contract.size > 0,
+    answer: (offer, { contract }) => valueAnswer(offer.contract_type, contract),
+  },
+  senior: {
+    isActive: ({ senior }) => senior !== "all",
+    answer: (offer, { senior }) => seniorAnswer(offer, senior),
+  },
+  size: {
+    isActive: ({ size }) => size.size > 0,
+    answer: (offer, { size }) => valueAnswer(offer.company_category, size),
+  },
+  tool: {
+    isActive: ({ tool }) => tool.size > 0,
+    answer: (offer, { tool }) => toolAnswer(offer, tool),
+  },
+};
+
+function readFilters() {
+  const values = new FormData(form);
+  return {
+    included: readWords(values.get("included")),
+    excluded: readWords(values.get("excluded")),
+    dataOnly: values.has("data_only"),
+    senior: values.get("senior"),
+    keepUnknown: new Set(values.getAll("keep_unknown")),
+    ...Object.fromEntries(Object.keys(CHOICES).map((name) => [name, new Set(values.getAll(name))])),
+  };
+}
+
+function titleIsKept(offer, filters) {
+  const title = plain(offer.job_title);
+  const names = (word) => title.includes(word.pattern);
+  if (filters.dataOnly && !offer.is_data_job) return false;
+  if (filters.included.length && !filters.included.some(names)) return false;
+  return !filters.excluded.some(names);
+}
+
+// Returns the offers to show and, for each filter, how many offers that pass
+// all the others are unknown to it: what its box adds or removes once in use.
+function applyFilters(filters) {
+  const kept = [];
+  const unknowns = Object.fromEntries(Object.keys(FILTERS).map((name) => [name, 0]));
+  for (const offer of OFFERS) {
+    if (!titleIsKept(offer, filters)) continue;
+    const refusedBy = [];
+    const unknownTo = [];
+    for (const [name, { isActive, answer }] of Object.entries(FILTERS)) {
+      const reply = answer(offer, filters);
+      if (reply === null) unknownTo.push(name);
+      if (isActive(filters) && !(reply ?? filters.keepUnknown.has(name))) refusedBy.push(name);
+    }
+    if (!refusedBy.length) kept.push(offer);
+    for (const name of unknownTo) {
+      if (refusedBy.every((other) => other === name)) unknowns[name] += 1;
+    }
+  }
+  return { kept, unknowns };
+}
+
+/* List */
+
+function placeText(offer) {
+  // A place that could not be matched keeps the wording of the offer.
+  return cityOf(offer) || departmentOf(offer) || offer.region_name || offer.location || "lieu inconnu";
+}
+
+function seniorText(offer) {
+  if (!offer.is_seniority_known) return null;
+  return offer.is_senior_role ? "oui" : "non";
+}
+
+function toolText(offer) {
+  if (offer.tools.length) return offer.tools.join(", ");
+  return offer.has_full_text ? "aucun" : null;
+}
+
+const DATE = new Intl.DateTimeFormat("fr", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// textContent, never innerHTML: these words come from job boards.
+function element(tag, className, text) {
+  return Object.assign(document.createElement(tag), { className, textContent: text });
+}
+
+function cell(label, text, unknown) {
+  const cell = element("td", text ? "" : "unknown", text ?? unknown);
+  cell.dataset.label = label;
+  return cell;
+}
+
+const SALARY = /^(Annuel|Mensuel|Horaire) de ([\d.]+) Euros(?: à ([\d.]+) Euros)?(?= - |$)/;
+const PERIODS = { Annuel: "par an", Mensuel: "par mois", Horaire: "de l’heure" };
+
+// "Annuel de 45000.0 Euros à 50000.0 Euros", the wording of France Travail,
+// becomes "45 000 à 50 000 € par an". Any other wording is shown as it is.
+function salaryText(offer) {
+  const found = SALARY.exec(offer.salary_text ?? "");
+  if (!found) return offer.salary_text;
+  const [, period, ...bounds] = found;
+  const amounts = [...new Set(bounds.filter(Boolean).map((bound) => Number(bound).toLocaleString("fr")))];
+  return `${amounts.join(" à ")} € ${PERIODS[period]}`;
+}
+
+const MONTH = new Intl.DateTimeFormat("fr", { month: "long", year: "numeric", timeZone: "UTC" });
+
+function companyFacts(offer) {
+  return [
+    offer.founded_year && `Entreprise créée en ${offer.founded_year}`,
+    offer.last_funded_on && `Dernière levée de fonds connue : ${MONTH.format(new Date(offer.last_funded_on))}`,
+  ].filter(Boolean).join(". ");
+}
+
+function offerRow(offer) {
+  const title = element(offer.offer_url ? "a" : "span", "title", offer.job_title);
+  if (offer.offer_url) title.href = offer.offer_url;
+  const main = document.createElement("td");
+  main.append(title, element("div", "where", `${offer.company_name || "Entreprise inconnue"}, ${placeText(offer)}`));
+  const facts = companyFacts(offer);
+  if (facts) main.append(element("div", "facts", facts));
+  const contract = cell("Contrat", offer.contract_type, "inconnu");
+  const salary = salaryText(offer);
+  contract.append(element("div", salary ? "" : "unknown", salary ?? "salaire inconnu"));
+  const date = cell("Date", DATE.format(new Date(offer.last_listed_on)));
+  date.classList.add("date");
+  const row = document.createElement("tr");
+  row.append(
+    main,
+    contract,
+    cell("Taille", offer.company_category, "inconnue"),
+    cell("Senior", seniorText(offer), "inconnu"),
+    cell("Outils cités", toolText(offer), "inconnus"),
+    date,
+  );
+  return row;
+}
+
+function show() {
+  const filters = readFilters();
+  const { kept, unknowns } = applyFilters(filters);
+  document.getElementById("offers").replaceChildren(...kept.map(offerRow));
+  document.getElementById("count").textContent = `${kept.length} offres sur ${OFFERS.length}`;
+  for (const slot of form.querySelectorAll("[data-unknown]")) {
+    slot.textContent = unknowns[slot.dataset.unknown];
+  }
+  // A closed list still tells that it filters.
+  for (const slot of form.querySelectorAll("[data-chosen]")) {
+    const { size } = filters[slot.dataset.chosen];
+    slot.textContent = size ? ` : ${size}` : "";
+  }
+  document.getElementById("empty").hidden = kept.length > 0;
+  document.getElementById("included-read").textContent = describeWords(filters.included);
+  document.getElementById("excluded-read").textContent = describeWords(filters.excluded);
+}
+
+/* Choices kept in the browser: a browser that refuses storage only forgets them */
+
+function savedChoices() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function saveChoices() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...new FormData(form)]));
+  } catch {}
+}
+
+function addCheckboxes(saved) {
+  for (const box of form.querySelectorAll("[data-choices]")) {
+    const name = box.dataset.choices;
+    // A saved choice stays in the list when no offer has it any more: without
+    // it, the filter would silently let every offer through.
+    const values = new Set(saved.filter(([savedName]) => savedName === name).map(([, value]) => value));
+    for (const offer of OFFERS) CHOICES[name](offer).filter(Boolean).forEach((value) => values.add(value));
+    for (const value of [...values].sort((a, b) => a.localeCompare(b, "fr"))) {
+      const label = document.createElement("label");
+      const input = Object.assign(document.createElement("input"), { type: "checkbox", name, value });
+      label.append(input, ` ${value} `);
+      box.append(label);
+    }
+  }
+}
+
+function restoreChoices(saved) {
+  for (const input of form.querySelectorAll("input")) {
+    const values = saved.filter(([name]) => name === input.name).map(([, value]) => value);
+    if (input.type === "text") input.value = values[0] ?? "";
+    else input.checked = values.includes(input.value);
+  }
+}
+
+const saved = savedChoices();
+addCheckboxes(saved ?? []);
+if (saved) restoreChoices(saved);
+
+form.addEventListener("input", () => { show(); saveChoices(); });
+// Enter would reload the page.
+form.addEventListener("submit", (event) => event.preventDefault());
+// The fields are only cleared once the event is over.
+form.addEventListener("reset", () => setTimeout(() => { show(); saveChoices(); }));
+show();
+
+// On a narrow screen, open filters would push every offer out of sight.
+if (matchMedia("(max-width: 1100px)").matches) document.getElementById("panel").open = false;
+
+const themeButton = document.getElementById("theme");
+const isDark = () => document.documentElement.dataset.theme === "dark";
+const nameTheme = () => { themeButton.textContent = isDark() ? "Thème clair" : "Thème sombre"; };
+themeButton.addEventListener("click", () => {
+  document.documentElement.dataset.theme = isDark() ? "light" : "dark";
+  try { localStorage.setItem("job_radar theme", document.documentElement.dataset.theme); } catch {}
+  nameTheme();
+});
+nameTheme();
+</script>
+</body>
+</html>

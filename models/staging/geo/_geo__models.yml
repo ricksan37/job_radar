@@ -1,0 +1,14 @@
+models:
+  - name: stg_geo__communes
+    description: One row per French commune, from the latest collection.
+    columns:
+      - name: commune_code
+        description: Insee code, not the postal code.
+        data_tests:
+          - unique
+          - not_null
+      - name: commune_name
+        data_tests:
+          - not_null
+      - name: department_code
+        description: Two or three characters ("75", "2A", "974").

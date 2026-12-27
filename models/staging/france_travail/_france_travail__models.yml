@@ -1,0 +1,37 @@
+models:
+  - name: stg_france_travail__job_offers
+    description: >
+      One row per offer online at the latest France Travail pull. Column names
+      match stg_alert_emails__shown_offers wherever both say the same thing.
+    columns:
+      - name: job_offer_id
+        description: France Travail identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: published_on
+        description: Date the offer was created, in UTC.
+      - name: job_title
+        data_tests:
+          - not_null
+      - name: company_name
+        description: Null in about one offer in three.
+      - name: location
+        description: >
+          Department number, then a city or the department ("75 - Paris"), or a
+          wider area ("Île-de-France", "Luxembourg").
+      - name: contract_type
+        description: >
+          France Travail code: CDI, CDD, MIS (temporary work), LIB (freelance).
+          An apprenticeship is a CDD.
+      - name: experience_text
+        description: >
+          A minimum duration ("5 An(s)", "18 Mois"), "Expérience exigée" or
+          "Débutant accepté". The last one is often ticked on offers whose text
+          asks for several years.
+      - name: salary_text
+        description: As written, with its period ("Annuel de 45000.0 Euros à 50000.0 Euros").
+      - name: job_description
+        description: >
+          Full text of the offer. It can name a recruiter, so it stops at the
+          intermediate layer.

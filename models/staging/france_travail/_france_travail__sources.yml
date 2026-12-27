@@ -1,0 +1,13 @@
+sources:
+  - name: france_travail
+    description: >
+      Data job offers collected from the France Travail API by full_pull.py, in
+      the France Data Market project. One JSON file per pull.
+    config:
+      meta:
+        external_location: "read_json_auto('{{ var(\"france_travail_folder\") }}/{name}_*.json', filename = true)"
+    tables:
+      - name: job_offers
+        description: >
+          One row per pull. The offers are nested in the resultats array, and
+          filename tells the pulls apart.

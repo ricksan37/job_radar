@@ -1,0 +1,32 @@
+models:
+  - name: stg_sirene__candidates
+    description: >
+      One row per company that SIRENE proposes for an employer name. Most are not
+      the employer: choosing is left to the intermediate layer. A name without any
+      candidate has no row.
+    columns:
+      - name: candidate_id
+        description: Name searched and siren of the candidate.
+        data_tests:
+          - unique
+          - not_null
+      - name: searched_name
+        description: Employer name as written in an offer.
+      - name: siren
+        description: Id of the legal unit in SIRENE.
+      - name: is_active
+        description: False once the company has closed.
+      - name: company_category
+        description: >
+          PME, ETI or GE. Set by Insee for the whole group the company belongs to,
+          from its headcount, turnover and balance sheet.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PME", "ETI", "GE"]
+      - name: headcount_code
+        description: >
+          Headcount band of the legal unit alone, as an Insee code. Misleading for
+          a group, whose parent company often employs very few people.
+      - name: registered_on
+        description: Date the legal unit was registered, which can be long after the business started.

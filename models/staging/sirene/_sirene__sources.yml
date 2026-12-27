@@ -1,0 +1,11 @@
+sources:
+  - name: sirene
+    description: >
+      Answers of the API Recherche d'entreprises (SIRENE data) for each employer
+      name, written by extract/search_sirene.py. Sole traders are left out.
+    config:
+      meta:
+        external_location: "read_json_auto('{{ var(\"data_folder\") }}/raw/{name}.jsonl')"
+    tables:
+      - name: sirene_search
+        description: One line per name searched, with up to ten candidates in a list, empty when nothing was found.

@@ -1,0 +1,56 @@
+{
+  "resultats": [
+    {
+      "id": "0000001",
+      "intitule": "Analytics Engineer (H/F)",
+      "description": "Vous modélisez les données avec dbt et SQL sur BigQuery.",
+      "dateCreation": "2026-11-30T08:15:00.000Z",
+      "lieuTravail": {"libelle": "35 - RENNES"},
+      "entreprise": {"nom": "NUAGE PASTEL"},
+      "typeContrat": "CDI",
+      "experienceLibelle": "5 An(s)",
+      "alternance": false,
+      "salaire": {"libelle": "Annuel de 42000.0 Euros à 50000.0 Euros"},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000001"}
+    },
+    {
+      "id": "0000002",
+      "intitule": "Data Engineer H/F",
+      "description": "Vous construisez des flux de données en Python avec Airflow.",
+      "dateCreation": "2026-12-01T14:40:00.000Z",
+      "lieuTravail": {"libelle": "44 - Nantes"},
+      "entreprise": {},
+      "typeContrat": "MIS",
+      "experienceLibelle": "Débutant accepté",
+      "alternance": false,
+      "salaire": {},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000002"}
+    },
+    {
+      "id": "0000003",
+      "intitule": "Data Analyst en alternance (F/H)",
+      "description": "Vous suivez l'activité avec un tableau de bord sous Power BI.",
+      "dateCreation": "2026-12-02T09:05:00.000Z",
+      "lieuTravail": {"libelle": "69 - Lyon 3e Arrondissement"},
+      "entreprise": {"nom": "Atelier Girouette"},
+      "typeContrat": "CDD",
+      "experienceLibelle": "Débutant accepté",
+      "alternance": true,
+      "salaire": {},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000003"}
+    },
+    {
+      "id": "0000004",
+      "intitule": "Chargé de clientèle (H/F)",
+      "description": "Vous conseillez les clients de la tuilerie.",
+      "dateCreation": "2026-12-03T11:20:00.000Z",
+      "lieuTravail": {"libelle": "56 - Vannes"},
+      "entreprise": {"nom": "Tuiles Imaginaires"},
+      "typeContrat": "CDI",
+      "experienceLibelle": "18 Mois",
+      "alternance": false,
+      "salaire": {},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000004"}
+    }
+  ]
+}

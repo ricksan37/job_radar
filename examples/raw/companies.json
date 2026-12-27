@@ -1,0 +1,8 @@
+{
+  "columns": ["company_id", "company_name", "company_country", "founded_year", "last_round_date"],
+  "rows": [
+    ["00000000-0000-0000-0000-000000000001", "Nuage Pastel", "France", 2019, "2025-03-01"],
+    ["00000000-0000-0000-0000-000000000002", "Atelier Girouette", "France", null, "2021-06-15"],
+    ["00000000-0000-0000-0000-000000000003", "Phare Cubique", "France", 2012, null]
+  ]
+}

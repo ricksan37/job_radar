@@ -1,0 +1,24 @@
+seeds:
+  - name: tools
+    description: >
+      Tools looked for in the offers, one per row. To follow another one, add a
+      row and run the build again.
+    config:
+      column_types:
+        tool: varchar
+        pattern: varchar
+        false_friend: varchar
+    columns:
+      - name: tool
+        description: Name to display.
+        data_tests:
+          - unique
+          - not_null
+      - name: pattern
+        description: Regular expression that finds the tool in a text in lower case.
+        data_tests:
+          - not_null
+      - name: false_friend
+        description: >
+          Words to remove from the text before the search, because they hold the
+          name without meaning the tool ("tableau de bord").

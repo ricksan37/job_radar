@@ -1,0 +1,30 @@
+name: job_radar
+version: "1.0.0"
+profile: job_radar
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+vars:
+  # Folder the offers are read from. The made-up emails by default, so that a
+  # fresh clone builds; `make build` points to the private data/ folder.
+  data_folder: examples
+
+  # Folder of the France Travail pulls, kept apart because the real ones stay in
+  # the France Data Market project.
+  france_travail_folder: examples/raw
+
+  # Folder of the Startup Atlas export.
+  startup_atlas_folder: examples/raw
+
+  # Files of the French communes, one per collection date.
+  communes_files: examples/raw/communes.json
+
+models:
+  job_radar:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

@@ -1,0 +1,36 @@
+models:
+  - name: stg_alert_emails__shown_offers
+    description: >
+      One row per offer shown in one email. An offer repeated in ten emails has
+      ten rows here: the repetition is what gives its first and last date.
+    columns:
+      - name: shown_offer_id
+        description: Email id and position of the offer in it.
+        data_tests:
+          - unique
+          - not_null
+      - name: shown_on
+        description: Date the email was received, in UTC.
+      - name: location
+        description: >
+          As written: a city, a district ("Paris 13e - 75"), a country, or
+          "Télétravail" on Indeed.
+      - name: contract_type
+        description: Given by Hellowork only.
+      - name: excerpt
+        description: Sentence quoted from the offer. Given by Indeed only.
+      - name: job_board
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["linkedin", "indeed", "hellowork"]
+      - name: job_title
+        data_tests:
+          - not_null
+      - name: company_name
+        data_tests:
+          - not_null
+      - name: offer_url
+        description: >
+          Address without tracking. Null for sponsored Indeed offers, whose only
+          link holds personal tracking data and is dropped when emails are stored.

@@ -1,0 +1,37 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Private data: real emails, real offers
+data/
+*.duckdb
+*.duckdb.wal
+*.eml
+*.mbox
+
+# Rebuilt from examples/raw/
+examples/parsed/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# dbt
+target/
+dbt_packages/
+dbt_internal_packages/
+logs/
+.user.yml
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# Working notes for the AI assistant, kept local
+CLAUDE.md

@@ -1,0 +1,12 @@
+sources:
+  - name: geo
+    description: >
+      French communes with their department and region, from the official
+      geographic code of Insee. Collected by the Startup Atlas project from the
+      API Découpage administratif (Licence Ouverte 2.0), one file per date.
+    config:
+      meta:
+        external_location: "read_json_auto('{{ var(\"communes_files\") }}', filename = true)"
+    tables:
+      - name: communes
+        description: One JSON record per commune and per collection date.

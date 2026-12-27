@@ -1,0 +1,13 @@
+sources:
+  - name: startup_atlas
+    description: >
+      Companies of the Startup Atlas project, exported by its export_marts.py.
+      The funding rounds come from the Tech.eu Funding Explorer (CC BY 4.0).
+    config:
+      meta:
+        external_location: "read_json_auto('{{ var(\"startup_atlas_folder\") }}/{name}.json')"
+    tables:
+      - name: companies
+        description: >
+          A single row for the whole file: the column names in one list, the
+          companies in another, each company being a list of values in that order.

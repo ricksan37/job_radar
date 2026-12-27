@@ -1,0 +1,212 @@
+models:
+  - name: int_listings_unioned
+    description: >
+      One row per listing: an offer shown in one alert email, or an offer online
+      on France Travail. The same offer can have several listings.
+    columns:
+      - name: listing_id
+        description: shown_offer_id for the emails, job_offer_id for France Travail.
+        data_tests:
+          - unique
+          - not_null
+      - name: job_board
+        description: Where the listing was found. Every value but france_travail comes from the emails.
+      - name: listed_on
+        description: >
+          Date the email was received, or date France Travail published the offer.
+          The first can come weeks after the offer went online.
+      - name: experience_years
+        description: >
+          Minimum experience asked, in full years. Null for the emails, and for the
+          France Travail offers that state no duration.
+      - name: listing_text
+        description: Full text for France Travail, a single sentence for Indeed, null for the other emails.
+      - name: has_full_text
+        description: False when a tool missing from listing_text may still be asked for.
+
+  - name: int_listings_keyed
+    description: >
+      Listings with the key of the offer they stand for: same company, same title
+      and same city, whatever the source. One recruitment open in two cities is
+      two offers, so that each city can be filtered on its own.
+    columns:
+      - name: offer_id
+        description: >
+          Hash of the company, title and city keys, shared by every listing of the
+          same offer. A listing without a company name never shares its own.
+        data_tests:
+          - not_null
+      - name: company_key
+        description: Company name without accents, case or punctuation. Legal forms and group names stay.
+      - name: title_key
+        description: Title without gender marks, contract prefix, accents or punctuation.
+      - name: city_key
+        description: City without department, district or "et périphérie".
+
+  - name: int_locations_matched
+    description: >
+      One row per location as written in the offers, with the commune, the
+      department or the region found for it.
+    columns:
+      - name: location
+        data_tests:
+          - unique
+          - not_null
+      - name: location_key
+        description: >
+          Insee code of the commune, or else of its department or name of its region
+          with a prefix. Null for a place abroad, "France" or "Télétravail".
+      - name: city_name
+        description: Official name. Null when only the department or the region is known.
+      - name: department_code
+        description: Null when only the region is known.
+
+  - name: int_employers_sirene_matched
+    description: >
+      One row per employer whose SIRENE company is known. An active company must
+      have the same name, once cleaned. When it is the only one, its size must be
+      known; when several share the name, exactly one must have 20 employees or
+      more, or be an ETI or a GE. Any other employer has no row.
+    columns:
+      - name: company_key
+        description: Employer name without accents, case or punctuation.
+        data_tests:
+          - unique
+          - not_null
+      - name: company_category
+        description: PME, ETI or GE. See stg_sirene__candidates.
+      - name: registered_on
+        description: Date the legal unit was registered. See stg_sirene__candidates.
+
+unit_tests:
+  - name: test_both_sources_share_the_same_columns
+    description: >
+      A union matches columns by position: two columns swapped on one side would
+      go unnoticed. The contract codes of France Travail become plain words, and its
+      durations a number of years.
+    model: int_listings_unioned
+    given:
+      - input: ref('stg_alert_emails__shown_offers')
+        rows:
+          - {shown_offer_id: a, job_board: linkedin, shown_on: "2026-12-02", job_title: "Data Analyst", company_name: "Nuage Pastel", location: "Rennes", contract_type: "CDI", salary_text: "40 000 €", offer_url: "https://a", excerpt: "Une phrase"}
+      - input: ref('stg_france_travail__job_offers')
+        rows:
+          - {job_offer_id: b, published_on: "2026-12-01", job_title: "Data Engineer", company_name: "Tuiles", location: "56 - Vannes", contract_type: "MIS", experience_text: "18 Mois", salary_text: "Annuel", offer_url: "https://b", job_description: "Texte b"}
+          - {job_offer_id: c, published_on: "2026-12-01", job_title: "Data Engineer", company_name: "Tuiles", location: "56 - Vannes", contract_type: "LIB", experience_text: "Débutant accepté", salary_text: "Annuel", offer_url: "https://c", job_description: "Texte c"}
+    expect:
+      rows:
+        - {listing_id: a, job_board: linkedin, listed_on: "2026-12-02", job_title: "Data Analyst", company_name: "Nuage Pastel", location: "Rennes", contract_type: "CDI", experience_years: null, salary_text: "40 000 €", offer_url: "https://a", listing_text: "Une phrase", has_full_text: false}
+        - {listing_id: b, job_board: france_travail, listed_on: "2026-12-01", job_title: "Data Engineer", company_name: "Tuiles", location: "56 - Vannes", contract_type: "Intérim", experience_years: 1, salary_text: "Annuel", offer_url: "https://b", listing_text: "Texte b", has_full_text: true}
+        - {listing_id: c, job_board: france_travail, listed_on: "2026-12-01", job_title: "Data Engineer", company_name: "Tuiles", location: "56 - Vannes", contract_type: "Freelance", experience_years: null, salary_text: "Annuel", offer_url: "https://c", listing_text: "Texte c", has_full_text: true}
+
+  - name: test_same_offer_written_by_two_job_boards
+    description: >
+      Case, gender marks, contract prefix, department and district differ from
+      one job board to the next and must not split an offer.
+    model: int_listings_keyed
+    given:
+      - input: ref('int_listings_unioned')
+        rows:
+          - {listing_id: a, company_name: "Nuage Pastel", job_title: "Data Analyst (H/F)", location: "Paris"}
+          - {listing_id: b, company_name: "NUAGE PASTEL", job_title: "CDI - DATA ANALYST - H/F/X", location: "Paris (75)"}
+          - {listing_id: c, company_name: "Nuage. Pastel", job_title: "Data analyst F/H", location: "Paris 13e - 75"}
+          - {listing_id: d, company_name: "Nuage Pastel", job_title: "Data Analyst", location: "Paris et périphérie"}
+          - {listing_id: e, company_name: "Nuage Pastel", job_title: "Data Analyst M/F", location: "Ville de Paris"}
+          - {listing_id: f, company_name: "Nuage Pastel", job_title: "Data Analyst", location: "75 - Paris 13e Arrondissement"}
+    expect:
+      rows:
+        - {listing_id: a, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+        - {listing_id: b, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+        - {listing_id: c, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+        - {listing_id: d, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+        - {listing_id: e, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+        - {listing_id: f, company_key: "nuage pastel", title_key: "data analyst", city_key: "paris"}
+
+  - name: test_different_offers_stay_apart
+    description: >
+      Another city, a longer title or a hyphenated city is another offer. A
+      missing city must not give a null key.
+    model: int_listings_keyed
+    given:
+      - input: ref('int_listings_unioned')
+        rows:
+          - {listing_id: a, company_name: "Tuiles", job_title: "Data Engineer", location: "Lyon"}
+          - {listing_id: b, company_name: "Tuiles", job_title: "Data Engineer dbt", location: "Lyon"}
+          - {listing_id: c, company_name: "Tuiles", job_title: "Data Engineer", location: "Neuilly-sur-Seine - 92"}
+          - {listing_id: d, company_name: "Tuiles", job_title: "Data Engineer", location: null}
+    expect:
+      rows:
+        - {listing_id: a, title_key: "data engineer", city_key: "lyon"}
+        - {listing_id: b, title_key: "data engineer dbt", city_key: "lyon"}
+        - {listing_id: c, title_key: "data engineer", city_key: "neuilly sur seine"}
+        - {listing_id: d, title_key: "data engineer", city_key: "unknown"}
+
+  - name: test_listings_without_a_company_stay_apart
+    description: >
+      Same title and same city, but no company name to prove it is the same
+      offer. The expected values are md5('a|data engineer|nantes') and
+      md5('b|data engineer|nantes').
+    model: int_listings_keyed
+    given:
+      - input: ref('int_listings_unioned')
+        rows:
+          - {listing_id: a, company_name: null, job_title: "Data Engineer", location: "44 - Nantes"}
+          - {listing_id: b, company_name: null, job_title: "Data Engineer", location: "44 - Nantes"}
+    expect:
+      rows:
+        - {listing_id: a, offer_id: "950da7182af27a523a830d483dad1886"}
+        - {listing_id: b, offer_id: "ecc19150aaa10ce1f09fd9371255fcb8"}
+
+
+  - name: test_sirene_company_chosen_only_when_clear
+    description: >
+      Kept: the only company with the name, and the only sizeable one among
+      several. Left out: two sizeable companies, an unknown size, a closed company
+      and a name that is merely close.
+    model: int_employers_sirene_matched
+    given:
+      - input: ref('stg_sirene__candidates')
+        rows:
+          - {searched_name: "Nuage Pastel", siren: "1", legal_name: "NUAGE-PASTEL", is_active: true, company_category: PME, headcount_code: "11"}
+          - {searched_name: "Trois Phares", siren: "2", legal_name: "TROIS PHARES", is_active: true, company_category: ETI, headcount_code: "01"}
+          - {searched_name: "Trois Phares", siren: "3", legal_name: "TROIS PHARES", is_active: true, company_category: PME, headcount_code: "03"}
+          - {searched_name: "Tuiles", siren: "4", legal_name: "TUILES", is_active: true, company_category: PME, headcount_code: "12"}
+          - {searched_name: "Tuiles", siren: "5", legal_name: "TUILES", is_active: true, company_category: GE, headcount_code: "NN"}
+          - {searched_name: "Girouette", siren: "6", legal_name: "GIROUETTE", is_active: true, company_category: PME, headcount_code: "NN"}
+          - {searched_name: "Moulin", siren: "7", legal_name: "MOULIN", is_active: false, company_category: PME, headcount_code: "12"}
+          - {searched_name: "Phare", siren: "8", legal_name: "PHARE CONSEIL", is_active: true, company_category: PME, headcount_code: "12"}
+    expect:
+      rows:
+        - {company_key: "nuage pastel", company_category: PME}
+        - {company_key: "trois phares", company_category: ETI}
+
+  - name: test_locations_found_in_the_official_list
+    description: >
+      The department comes from the text when it is there, whatever the job board.
+      Without it, a name shared by several communes stays unknown.
+    model: int_locations_matched
+    given:
+      - input: ref('int_listings_keyed')
+        rows:
+          - {location: "78 - PECQ", city_key: "pecq"}
+          - {location: "Saint-Denis (93)", city_key: "saint denis"}
+          - {location: "Nanterre", city_key: "nanterre"}
+          - {location: "Saint-Denis", city_key: "saint denis"}
+          - {location: "92 - Hauts-de-Seine", city_key: "hauts de seine"}
+          - {location: "Île-de-France", city_key: "ile de france"}
+          - {location: "Télétravail", city_key: "teletravail"}
+      - input: ref('stg_geo__communes')
+        rows:
+          - {commune_code: "78481", commune_name: "Le Pecq", department_code: "78", department_name: "Yvelines", region_name: "Île-de-France"}
+          - {commune_code: "93066", commune_name: "Saint-Denis", department_code: "93", department_name: "Seine-Saint-Denis", region_name: "Île-de-France"}
+          - {commune_code: "97411", commune_name: "Saint-Denis", department_code: "974", department_name: "La Réunion", region_name: "La Réunion"}
+          - {commune_code: "92050", commune_name: "Nanterre", department_code: "92", department_name: "Hauts-de-Seine", region_name: "Île-de-France"}
+    expect:
+      rows:
+        - {location: "78 - PECQ", location_key: "78481", city_name: "Le Pecq", department_code: "78", region_name: "Île-de-France"}
+        - {location: "Saint-Denis (93)", location_key: "93066", city_name: "Saint-Denis", department_code: "93", region_name: "Île-de-France"}
+        - {location: "Nanterre", location_key: "92050", city_name: "Nanterre", department_code: "92", region_name: "Île-de-France"}
+        - {location: "Saint-Denis", location_key: null, city_name: null, department_code: null, region_name: null}
+        - {location: "92 - Hauts-de-Seine", location_key: "department-92", city_name: null, department_code: "92", region_name: "Île-de-France"}
+        - {location: "Île-de-France", location_key: "region-Île-de-France", city_name: null, department_code: null, region_name: "Île-de-France"}
+        - {location: "Télétravail", location_key: null, city_name: null, department_code: null, region_name: null}

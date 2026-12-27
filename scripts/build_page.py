@@ -3,10 +3,10 @@
 A page opened from disk cannot query DuckDB. This script reads the marts and
 writes their rows into a copy of web/page_template.html.
 
-There are two pages, one per folder: data/page.html holds the real offers and
-Git ignores it, examples/page.html holds the made-up ones and is public. Both
-come from the same warehouse, so the public page is refused as soon as one offer
-is not found in examples/raw/.
+There are two pages, one per folder of offers: data/page.html holds the real
+ones and Git ignores it, docs/demo.html holds the made-up ones and GitHub Pages
+publishes it. Both come from the same warehouse, so the public page is refused
+as soon as one offer is not found in examples/raw/.
 
 Run from the repository root, at the end of `make build` and `make demo`:
     .venv/bin/python scripts/build_page.py data
@@ -24,7 +24,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WAREHOUSE = ROOT / "warehouse.duckdb"
 WEB = ROOT / "web"
 PUBLIC_FOLDER = "examples"
-FOLDERS = ("data", PUBLIC_FOLDER)
+PAGES = {
+    "data": ROOT / "data" / "page.html",
+    PUBLIC_FOLDER: ROOT / "docs" / "demo.html",
+}
 PUBLIC_NOTICE = "Version de démonstration : les entreprises et les offres sont inventées."
 
 # The title breaks ties, so that two runs on the same data write the same page.
@@ -110,7 +113,7 @@ def fill_template(template: str, offers: list[dict], notice: str = "") -> str:
 
 def main() -> int:
     """Write the page of one folder."""
-    if len(sys.argv) != 2 or sys.argv[1] not in FOLDERS:
+    if len(sys.argv) != 2 or sys.argv[1] not in PAGES:
         print(__doc__)
         return 1
     folder = sys.argv[1]
@@ -120,7 +123,7 @@ def main() -> int:
         if real:
             print(f"Page not written: {real} of {len(offers)} offers are not made up. Run `make demo` first.")
             return 1
-    target = ROOT / folder / "page.html"
+    target = PAGES[folder]
     template = (WEB / "page_template.html").read_text(encoding="utf-8")
     notice = PUBLIC_NOTICE if folder == PUBLIC_FOLDER else ""
     target.write_text(fill_template(template, offers, notice), encoding="utf-8")

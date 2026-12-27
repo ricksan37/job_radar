@@ -27,7 +27,7 @@ make setup
 make demo
 ```
 
-`make demo` reads the made-up emails of `examples/`, builds and tests the dbt models, then writes `examples/page.html`, which opens in a browser without a server. The reader fails when an email holds more offers than were read, so a change of layout cannot go unnoticed.
+`make demo` reads the made-up emails of `examples/`, builds and tests the dbt models, then writes `docs/demo.html`, which opens in a browser without a server. The reader fails when an email holds more offers than were read, so a change of layout cannot go unnoticed.
 
 `make emails` collects your own alerts. It needs a Google OAuth client, as explained at the top of `extract/fetch_emails.py`; the demo does not.
 

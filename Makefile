@@ -14,7 +14,7 @@ setup:
 	python3 -m venv .venv
 	.venv/bin/pip install -r requirements.txt
 
-# Whole chain on the made-up emails of examples/, up to examples/page.html.
+# Whole chain on the made-up emails of examples/, up to docs/demo.html.
 demo:
 	python3 extract/parse_emails.py examples
 	$(DBT) build --profiles-dir .

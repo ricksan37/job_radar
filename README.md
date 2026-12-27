@@ -80,3 +80,13 @@ Funding rounds come from the [Tech.eu Funding Explorer](https://funding.tech.eu)
 - Employers are matched with SIRENE and Startup Atlas on their name alone. When several companies share a name and none stands out, the size stays unknown. An employer missing from Startup Atlas may still have raised funds.
 - A city name shared by several communes is only placed when the offer also gives the department. Places abroad, "France" and "Télétravail" stay unknown.
 - Some offers name an intermediary, such as a freelance platform or a recruitment service, instead of the company that hires.
+
+## What you can reuse
+
+- [Alert email reader](extract/parse_emails.py): it turns job alert emails in French from LinkedIn, Indeed and Hellowork into one line per offer. It fails when an email holds more offers than were read.
+- [Matching keys](macros/offer_keys.sql): dbt macros for DuckDB that give the same key to a title or a city written differently on two job boards.
+- [Made-up data](examples/): run `make demo` to try everything without an account.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The data keeps the licences of its sources, listed under [Data](#data). The Inter typeface is under the SIL Open Font License.

@@ -4,11 +4,12 @@ PYTHON := .venv/bin/python
 FRANCE_TRAVAIL := ../france_data_market/data/raw
 STARTUP_ATLAS := ../startup_atlas/export
 COMMUNES := ../startup_atlas/data/raw/*/communes.json
+DAILY := ../job_radar_data
 
 # dbt 2 runs unit tests locally on DuckDB only behind this experimental flag.
 export DBT_ENGINE_EXPERIMENTAL_LOCAL_UNIT_TESTS := true
 
-.PHONY: setup demo build test emails sirene
+.PHONY: setup demo build test emails sirene page
 
 setup:
 	python3 -m venv .venv
@@ -38,3 +39,10 @@ emails:
 # Search the employers in SIRENE. Only new names are searched.
 sirene:
 	python3 extract/search_sirene.py data $(FRANCE_TRAVAIL)
+
+# Get the page of the last daily run, and its data so that `make build` uses the
+# same emails. DAILY is the private repository, next to this one.
+page:
+	git -C $(DAILY) pull
+	cp $(DAILY)/data/raw/*.jsonl data/raw/
+	open $(DAILY)/data/page.html

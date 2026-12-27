@@ -33,6 +33,8 @@ make demo
 
 `make emails` collects your own alerts. It needs a Google OAuth client, as explained at the top of `extract/fetch_emails.py`; the demo does not.
 
+A private repository runs the same commands every day with GitHub Actions: new emails, France Travail offers, new employers in SIRENE, dbt models and tests, then the page. The real data and the keys stay there, and never reach this repository.
+
 ## Models
 
 | Model | One row per |

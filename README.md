@@ -40,6 +40,7 @@ A private repository runs the same commands every day with GitHub Actions: new e
 | Model | One row per |
 |---|---|
 | `stg_alert_emails__shown_offers` | offer shown in one email |
+| `stg_france_travail__job_offer_pulls` | offer in one France Travail pull |
 | `stg_france_travail__job_offers` | offer online at the latest France Travail pull |
 | `stg_startup_atlas__companies` | company of Startup Atlas |
 | `stg_sirene__candidates` | company that SIRENE proposes for an employer name |
@@ -53,6 +54,7 @@ A private repository runs the same commands every day with GitHub Actions: new e
 | `dim_companies` | employer named in at least one offer, with its size, founding year and latest funding |
 | `dim_locations` | place named in the offers: a city, or else a department or a region |
 | `dim_day` | day, from the first offer listed to the last |
+| `dim_job_offer_versions` | version of a France Travail offer: a change of title, place, contract, experience or salary opens a new one |
 
 Four metrics are defined with the dbt Semantic Layer in `models/marts/_marts__models.yml`: data offers, employers, employers seen in both sources, and share of offers without an employer. Any tool that reads them counts the same way.
 

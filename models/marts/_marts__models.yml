@@ -282,8 +282,8 @@ models:
         description: Same as salary_min when the offer gives a single amount.
       - name: valid_from
         description: >
-          First pull that shows the version. The change itself happened earlier,
-          at any time since the previous pull.
+          First pull that shows the version. A change happened at any time since
+          the previous pull that showed the offer.
       - name: valid_to
         description: Start of the next version. Null for the latest one.
       - name: is_latest_version

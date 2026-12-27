@@ -4,7 +4,7 @@ Job offers from France Travail and from job alert emails, cleaned with dbt into 
 
 [Try the page](https://ricksan37.github.io/job_radar/demo.html) with made-up offers, in French.
 
-**Status: steps 1 to 4 run, the last one is planned.**
+**Status: all five steps are done.**
 
 ## Why
 
@@ -18,7 +18,7 @@ job_radar puts both sources in one table, one line per offer, and keeps where ea
 2. **Done.** Add the France Travail offers, then clean and deduplicate everything with dbt.
 3. **Done.** Describe the employers (size and founding year from SIRENE, the French company register, and latest known funding round from [Startup Atlas](https://github.com/ricksan37/startup_atlas)) and find the city, department and region of each offer.
 4. **Done.** Filter the offers on a local HTML page, newest first: words of the title, place, contract, senior roles, company size and tools. Offers get no score. Missing information is written as unknown: under each filter, a box counts the offers that lack it, and keeps or hides them.
-5. Compare the employers seen in each source.
+5. **Done.** Compare the employers seen in each source. On 27 December 2026, 8 of 267 employers with a data offer appeared both on France Travail and in my alert emails. It is a minimum, since many France Travail offers hide the employer.
 
 ## Try it
 

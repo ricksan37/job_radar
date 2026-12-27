@@ -1,0 +1,43 @@
+{
+  "resultats": [
+    {
+      "id": "0000001",
+      "intitule": "Analytics Engineer (H/F)",
+      "description": "Vous modélisez les données avec dbt et SQL sur BigQuery.",
+      "dateCreation": "2026-11-30T08:15:00.000Z",
+      "lieuTravail": {"libelle": "35 - RENNES"},
+      "entreprise": {"nom": "NUAGE PASTEL"},
+      "typeContrat": "CDI",
+      "experienceLibelle": "5 An(s)",
+      "alternance": false,
+      "salaire": {"libelle": "Annuel de 38000.0 Euros à 45000.0 Euros sur 12 mois"},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000001"}
+    },
+    {
+      "id": "0000002",
+      "intitule": "Data Engineer (F/H)",
+      "description": "Vous construisez des flux de données en Python avec Airflow.",
+      "dateCreation": "2026-12-01T14:40:00.000Z",
+      "lieuTravail": {"libelle": "44 - Nantes"},
+      "entreprise": {},
+      "typeContrat": "MIS",
+      "experienceLibelle": "Débutant accepté",
+      "alternance": false,
+      "salaire": {},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000002"}
+    },
+    {
+      "id": "0000005",
+      "intitule": "Data Steward (H/F)",
+      "description": "Vous documentez les données du catalogue.",
+      "dateCreation": "2026-11-27T10:30:00.000Z",
+      "lieuTravail": {"libelle": "29 - Brest"},
+      "entreprise": {"nom": "Tuiles Imaginaires"},
+      "typeContrat": "CDI",
+      "experienceLibelle": "18 Mois",
+      "alternance": false,
+      "salaire": {},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/0000005"}
+    }
+  ]
+}

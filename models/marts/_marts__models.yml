@@ -251,6 +251,51 @@ models:
           type: categorical
         description: Null for the few overseas territories that have none.
 
+  - name: dim_job_offer_versions
+    description: >
+      One row per version of a France Travail offer: a change of title, place,
+      contract, experience or salary opens a new one (type 2 slowly changing
+      dimension). Rebuilt from every pull rather than kept in a dbt snapshot,
+      because the daily run starts on an empty machine. Does not join to
+      fct_offers: offer_id is made from the title, so a new title gives another
+      offer there.
+    columns:
+      - name: job_offer_version_id
+        data_tests:
+          - unique
+          - not_null
+      - name: job_offer_id
+        description: France Travail identifier, shared by all the versions of an offer.
+      - name: job_title
+        description: Latest wording of the version. So are the location and the salary text.
+      - name: company_name
+        description: >
+          Last known name, the same on every version: a new name does not open a
+          version.
+      - name: contract_code
+        description: France Travail code, not the words of contract_type in fct_offers.
+      - name: salary_period
+        description: annual, monthly or hourly, as declared by the employer.
+      - name: salary_min
+        description: In euros, for the period. Null when the offer gives no readable amount.
+      - name: salary_max
+        description: Same as salary_min when the offer gives a single amount.
+      - name: valid_from
+        description: >
+          First pull that shows the version. The change itself happened earlier,
+          at any time since the previous pull.
+      - name: valid_to
+        description: Start of the next version. Null for the latest one.
+      - name: is_latest_version
+        description: >
+          Last known content. Says nothing about the offer being online: see
+          last_seen_at.
+      - name: last_seen_at
+        description: >
+          Last pull that shows the offer, the same on every version. An offer
+          missing afterwards is not always closed: some come back, and the
+          searches of the pulls changed over time.
+
 unit_tests:
   - name: test_offer_found_in_both_sources
     description: >
@@ -351,3 +396,64 @@ unit_tests:
       rows:
         - {offer_id: x, tool: dbt}
         - {offer_id: y, tool: Tableau}
+
+  - name: test_other_wording_is_not_a_version
+    description: >
+      Salary, title and city written differently from one pull to the next. The
+      single version shows the latest wording.
+    model: dim_job_offer_versions
+    given:
+      - input: ref('stg_france_travail__job_offer_pulls')
+        rows:
+          - {job_offer_id: a, pulled_at: "2026-12-02 09:00:00", job_title: "Data Analyst F/H", location: "75 - Paris", salary_text: "Annuel de 40000.0 Euros à 45000.0 Euros sur 12 mois"}
+          - {job_offer_id: a, pulled_at: "2026-12-04 09:00:00", job_title: "Data Analyst (H/F)", location: "75 - Paris 13e Arrondissement", salary_text: "Annuel de 40000.0 Euros à 45000.0 Euros"}
+    expect:
+      rows:
+        - {job_offer_version_id: "a|1", job_title: "Data Analyst (H/F)", location: "75 - Paris 13e Arrondissement", salary_text: "Annuel de 40000.0 Euros à 45000.0 Euros", valid_from: "2026-12-02 09:00:00", valid_to: null}
+
+  - name: test_each_change_opens_a_version
+    description: >
+      The salary goes up, then back to its first value: three versions that
+      follow one another without a gap, only the last one being the latest.
+    model: dim_job_offer_versions
+    given:
+      - input: ref('stg_france_travail__job_offer_pulls')
+        rows:
+          - {job_offer_id: a, pulled_at: "2026-12-02 09:00:00", salary_text: "Annuel de 40000.0 Euros"}
+          - {job_offer_id: a, pulled_at: "2026-12-04 09:00:00", salary_text: "Annuel de 45000.0 Euros à 50000.0 Euros"}
+          - {job_offer_id: a, pulled_at: "2026-12-06 09:00:00", salary_text: "Annuel de 40000.0 Euros"}
+    expect:
+      rows:
+        - {version_number: 1, salary_min: 40000, salary_max: 40000, valid_from: "2026-12-02 09:00:00", valid_to: "2026-12-04 09:00:00", is_latest_version: false}
+        - {version_number: 2, salary_min: 45000, salary_max: 50000, valid_from: "2026-12-04 09:00:00", valid_to: "2026-12-06 09:00:00", is_latest_version: false}
+        - {version_number: 3, salary_min: 40000, salary_max: 40000, valid_from: "2026-12-06 09:00:00", valid_to: null, is_latest_version: true}
+
+  - name: test_offer_that_comes_back_keeps_its_version
+    description: Offer a is missing from the second pull and comes back unchanged.
+    model: dim_job_offer_versions
+    given:
+      - input: ref('stg_france_travail__job_offer_pulls')
+        rows:
+          - {job_offer_id: a, pulled_at: "2026-12-02 09:00:00", job_title: "Data Analyst"}
+          - {job_offer_id: b, pulled_at: "2026-12-04 09:00:00", job_title: "Data Engineer"}
+          - {job_offer_id: a, pulled_at: "2026-12-06 09:00:00", job_title: "Data Analyst"}
+    expect:
+      rows:
+        - {job_offer_id: a, version_number: 1, valid_from: "2026-12-02 09:00:00", valid_to: null, last_seen_at: "2026-12-06 09:00:00"}
+        - {job_offer_id: b, version_number: 1, valid_from: "2026-12-04 09:00:00", valid_to: null, last_seen_at: "2026-12-04 09:00:00"}
+
+  - name: test_company_name_is_overwritten
+    description: >
+      The name arrives in the second pull and vanishes from the third. It opens
+      no version, and the two versions made by the contract both show it.
+    model: dim_job_offer_versions
+    given:
+      - input: ref('stg_france_travail__job_offer_pulls')
+        rows:
+          - {job_offer_id: a, pulled_at: "2026-12-02 09:00:00", company_name: null, contract_type: "CDD"}
+          - {job_offer_id: a, pulled_at: "2026-12-04 09:00:00", company_name: "Nuage Pastel", contract_type: "CDD"}
+          - {job_offer_id: a, pulled_at: "2026-12-06 09:00:00", company_name: null, contract_type: "CDI"}
+    expect:
+      rows:
+        - {version_number: 1, company_name: "Nuage Pastel", contract_code: "CDD"}
+        - {version_number: 2, company_name: "Nuage Pastel", contract_code: "CDI"}

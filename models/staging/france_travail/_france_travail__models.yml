@@ -1,4 +1,27 @@
 models:
+  - name: stg_france_travail__job_offer_pulls
+    description: >
+      One row per offer and per pull, so an offer that stays online comes back
+      in every pull. Keeps what an offer said at each date, where
+      stg_france_travail__job_offers keeps the latest pull only. The other
+      columns are described there.
+    columns:
+      - name: job_offer_pull_id
+        description: >
+          Offer and pull. A duplicate means that one pull gives two different
+          contents for the same offer.
+        data_tests:
+          - unique
+          - not_null
+      - name: job_offer_id
+        description: France Travail identifier, the same from one pull to the next.
+      - name: pulled_at
+        description: >
+          Read from the file name, in the local time of the machine that made
+          the pull.
+        data_tests:
+          - not_null
+
   - name: stg_france_travail__job_offers
     description: >
       One row per offer online at the latest France Travail pull. Column names
@@ -35,3 +58,19 @@ models:
         description: >
           Full text of the offer. It can name a recruiter, so it stops at the
           intermediate layer.
+
+unit_tests:
+  - name: test_only_the_latest_pull_is_online
+    description: >
+      An offer missing from the latest pull is left out, and one present in both
+      keeps its latest content.
+    model: stg_france_travail__job_offers
+    given:
+      - input: ref('stg_france_travail__job_offer_pulls')
+        rows:
+          - {job_offer_id: a, pulled_at: "2026-12-02 09:00:00", salary_text: "Ancien"}
+          - {job_offer_id: b, pulled_at: "2026-12-02 09:00:00", salary_text: "Ancien"}
+          - {job_offer_id: a, pulled_at: "2026-12-04 09:00:00", salary_text: "Nouveau"}
+    expect:
+      rows:
+        - {job_offer_id: a, salary_text: "Nouveau"}

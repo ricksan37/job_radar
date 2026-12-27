@@ -12,9 +12,10 @@ try { if (localStorage.getItem("job_radar theme") === "dark") document.documentE
 @font-face { font-family: Inter; font-weight: 400; src: url(data:font/woff2;base64,__FONT_400__) format("woff2"); }
 @font-face { font-family: Inter; font-weight: 600; src: url(data:font/woff2;base64,__FONT_600__) format("woff2"); }
 
-/* Neutrals of the portfolio, plum for this project. --dot fills, --link is for text. */
-:root { color-scheme: light; --ground: #FDFDFE; --line: #DDE1E8; --field: #838B9A; --ink: #0B0C0F; --muted: #555C69; --hover: #F0F2F5; --dot: #7F4B8F; --on-dot: #FDFDFE; --link: #6E3C80; }
-:root[data-theme=dark] { color-scheme: dark; --ground: #0B0C0F; --line: #2A2E37; --field: #6C7484; --ink: #F2F3F5; --muted: #9BA1AC; --hover: #1A1D23; --link: #C79BD6; }
+/* Neutrals of the portfolio, blue for this project. --dot fills, --link is for text.
+   White is hard to read on this blue, so --on-dot is dark in both themes. */
+:root { color-scheme: light; --ground: #FDFDFE; --line: #DDE1E8; --field: #838B9A; --ink: #0B0C0F; --muted: #555C69; --hover: #F0F2F5; --dot: #2896F5; --on-dot: #0B0C0F; --link: #0A5CA6; }
+:root[data-theme=dark] { color-scheme: dark; --ground: #0B0C0F; --line: #2A2E37; --field: #6C7484; --ink: #F2F3F5; --muted: #9BA1AC; --hover: #1A1D23; --link: #6FC0FF; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }

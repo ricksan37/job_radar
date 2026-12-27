@@ -2,6 +2,8 @@
 
 Job offers from France Travail and from job alert emails, cleaned with dbt into one table and filtered on a local page.
 
+[Try the page](https://ricksan37.github.io/job_radar/demo.html) with made-up offers, in French.
+
 **Status: steps 1 to 4 run, the last one is planned.**
 
 ## Why

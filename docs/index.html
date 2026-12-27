@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>job_radar : quatre sites d’emploi, une seule liste d’offres</title>
+<meta name="description" content="Les offres de France Travail et des alertes mail de LinkedIn, Indeed et Hellowork, réunies avec dbt sur une page à filtres.">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Site"><a href="./">job_radar</a><button id="theme" type="button"></button></nav>
+
+<main>
+<header>
+<h1>Quatre sites d’emploi, une seule liste d’offres</h1>
+<p class="lead">job_radar réunit les offres de France Travail et celles des alertes mail de LinkedIn, Indeed et Hellowork. Une offre vue sur deux sites n’apparaît qu’une fois, sur une page avec des filtres.</p>
+<p class="links"><a href="demo.html">Essayer la page, avec des offres inventées</a> <a href="https://github.com/ricksan37/job_radar">Lire le code sur GitHub</a></p>
+</header>
+
+<section>
+<h2>Pourquoi réunir ces sites</h2>
+<div>
+<p>Beaucoup d’employeurs ne publient pas sur France Travail, et environ un tiers des offres y cachent le nom de l’employeur. Les alertes mail montrent d’autres employeurs, mais la même offre revient de mail en mail, et deux sites ne l’écrivent pas pareil.</p>
+</div>
+</section>
+
+<section>
+<h2>Le trajet d’une offre</h2>
+<div>
+<p>Un script Python copie les alertes reçues dans Gmail et en tire le titre, l’entreprise et la ville. Les offres de France Travail viennent de son API.</p>
+<p>dbt nettoie ensuite les deux sources et garde une ligne par offre : même entreprise, même titre et même ville. Il ajoute la taille de l’entreprise, son année de création et sa dernière levée de fonds, quand elles sont connues.</p>
+<p>Une information absente est écrite «&nbsp;inconnu&nbsp;», et chaque filtre laisse le choix de garder ou non ces offres.</p>
+</div>
+</section>
+
+<section>
+<h2>L’accès à Gmail</h2>
+<div>
+<p>L’application Google job-radar ne sert qu’à moi, pour lire mes propres alertes. Elle demande un accès en lecture seule, et ne peut ni envoyer, ni modifier, ni supprimer un mail.</p>
+<p><a href="privacy.html">Lire la politique de confidentialité</a></p>
+</div>
+</section>
+</main>
+
+<footer>Un projet de <a href="https://ricksan37.github.io/">Riccardo Santini</a></footer>
+</body>
+</html>

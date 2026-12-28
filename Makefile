@@ -9,7 +9,7 @@ DAILY := ../job_radar_data
 # dbt 2 runs unit tests locally on DuckDB only behind this experimental flag.
 export DBT_ENGINE_EXPERIMENTAL_LOCAL_UNIT_TESTS := true
 
-.PHONY: setup demo build test emails sirene page
+.PHONY: setup demo build test emails sirene page freshness
 
 setup:
 	python3 -m venv .venv
@@ -46,3 +46,8 @@ page:
 	git -C $(DAILY) pull
 	cp $(DAILY)/data/raw/*.jsonl data/raw/
 	open $(DAILY)/data/page.html
+
+# Fails when no alert email came for five days. `make emails` cannot tell a
+# broken alert from a quiet day: it says "No new email" for both.
+freshness:
+	$(DBT) source freshness --profiles-dir . --vars '{data_folder: data}'

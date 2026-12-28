@@ -9,4 +9,13 @@ sources:
         external_location: "read_json_auto('{{ var(\"data_folder\") }}/parsed/{name}.jsonl')"
     tables:
       - name: email_offers
+        config:
+          # A query, because `dbt source freshness` ignores external_location
+          # and looks for a table named alert_emails.email_offers (dbt 2.0.11).
+          loaded_at_query: >
+            select max(received_at)::timestamptz
+            from read_json_auto('{{ var("data_folder") }}/parsed/{{ this.name }}.jsonl')
+          # The longest silence was 3.3 days between 27 November and 26 December 2026.
+          freshness:
+            error_after: {count: 5, period: day}
         description: One line per offer shown in one email. The same offer comes back in several emails.

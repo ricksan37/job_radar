@@ -179,12 +179,14 @@ models:
           - unique
           - not_null
       - name: offer_id
+        description: Offer that names the tool. The same offer has one row per tool.
         data_tests:
           - relationships:
               arguments:
                 to: ref('fct_offers')
                 field: offer_id
       - name: tool
+        description: Name in the tools seed, not the wording of the offer.
         data_tests:
           - relationships:
               arguments:
@@ -261,6 +263,7 @@ models:
       offer there.
     columns:
       - name: job_offer_version_id
+        description: Offer and rank of the version, 1 for the oldest.
         data_tests:
           - unique
           - not_null

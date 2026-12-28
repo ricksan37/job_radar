@@ -1,0 +1,18 @@
+exposures:
+  - name: job_radar_page
+    label: job_radar page
+    type: application
+    maturity: high
+    url: https://ricksan37.github.io/job_radar/demo.html
+    description: >
+      Page that lists the offers with their filters, built by
+      scripts/build_page.py from the marts below: renaming or removing one of
+      their columns can break it. The link shows the demo on made-up offers; the
+      page on real offers stays private.
+    depends_on:
+      - ref('fct_offers')
+      - ref('dim_companies')
+      - ref('dim_locations')
+      - ref('bridge_offer_tools')
+    owner:
+      name: Riccardo Santini

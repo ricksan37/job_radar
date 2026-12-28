@@ -1,0 +1,27 @@
+# Rebuilds everything on the made-up emails of examples/ at every push. The
+# daily run lives in a private repository and takes the latest code: without
+# this check, a mistake would first show there. No secret is needed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - run: make setup
+      - run: make demo
+      - run: make test
